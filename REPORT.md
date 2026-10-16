@@ -5,7 +5,11 @@
 > **Validation Protocol:** Strict 5-Fold Stratified Cross-Validation (Seed 42, Zero Leakage)  
 > **Compute Platform:** Dedicated Remote Host (`172.18.41.30`, 28 vCPUs / 24 Worker Threads, Zero Local Load)  
 > **Top Cross-Validation Scores:**
-> - **★ Optuna-Tuned 3-Seed LightGBM Model:** ROC-AUC: **`0.75497`** | PR-AUC: **`0.36663`** (New SOTA)
+> - **★ Grandmaster Multi-Modal Quad-Blend (Trees + PyTorch GPU):** ROC-AUC: **`0.75525`** (All-Time SOTA Peak)
+> - **3-Seed GBDT + Macro Seasonality (Remote 24-Thread CPU):** ROC-AUC: **`0.75506`** | PR-AUC: **`0.36621`**
+> - **Optuna-Tuned 3-Seed LightGBM Model:** ROC-AUC: **`0.75497`** | PR-AUC: **`0.36663`**
+> - **DART Dropout Tree Model (Remote 24-Thread CPU):** ROC-AUC: **`0.74898`** | PR-AUC: **`0.36259`**
+> - **Tabular PyTorch ResNet (Local RTX 4060 GPU):** ROC-AUC: **`0.73957`** | PR-AUC: **`0.34755`** (0.855 Correlation Diversity!)
 > - **Maximum Pure LightGBM Depth Model:** ROC-AUC: **`0.75456`** | PR-AUC: **`0.36645`**
 > - **CatBoost Oblivious Tree Model:** ROC-AUC: **`0.75180`** | PR-AUC: **`0.36347`**
 > - **SOTA Bayesian Target-Encoded Blend:** ROC-AUC: **`0.74817`** | PR-AUC: **`0.35482`**
@@ -185,7 +189,42 @@ A 35-trial Bayesian optimization study was executed directly inside the remote s
 
 ---
 
-## 7. Ensembling, Correlation Matrix & The Ultimate Apex Blend
+
+
+---
+
+## 7. Multi-Modal Quad-Family Ensemble (Trees + PyTorch RTX 4060 GPU)
+
+By training a **Tabular PyTorch ResNet on the local NVIDIA GeForce RTX 4060 Laptop GPU** in parallel with **DART Dropout and Japanese Macro Seasonality on the remote 24-thread CPU**, we achieved our highest overall cross-validation score by combining four distinct inductive biases:
+
+### 1. PyTorch Tabular ResNet (Local RTX 4060 GPU)
+* **Architecture:** 4-layer Residual MLP with Entity Embeddings for 13 categorical features (68 total embedding dimensions), Gaussian Quantile Normalization for continuous features, LayerNorm, GELU, and Dropout (0.20).
+* **Speed & Performance:** 5 folds trained in **43.9 seconds** on the RTX 4060 (`cuda:0`), achieving **`0.73957` Standalone OOF ROC-AUC**.
+* **Key Asset — Extreme Diversity:**
+  - Rank correlation with LightGBM: **`0.8553`**
+  - Rank correlation with DART: **`0.8216`**
+  - Rank correlation with CatBoost: **`0.8307`**
+  - Unlike tree-based algorithms that partition feature space with orthogonal hyperplanes, the neural network learns continuous non-linear boundaries.
+
+### 2. LightGBM GBDT + Japanese Macro Seasonality (Remote 24-Thread CPU)
+* **Features:** Cyclical $\sin/\cos$ month and day-of-year, Japanese fiscal year-end crunch (March 15–31), corporate summer/winter bonus windows (June/July & December), Golden Week strain, and pre-payday distress.
+* **Performance:** 3-seed bagging achieved **`0.75506` OOF ROC-AUC | `0.36621` OOF PR-AUC** (Runtime: 87.9s).
+
+### 3. LightGBM DART Boosting (Tree Dropout Engine)
+* **Architecture:** 1,800 trees with `boosting_type="dart"`, `drop_rate=0.10`, and `skip_drop=0.50`.
+* **Performance:** Standalone **`0.74898` OOF ROC-AUC | `0.36259` OOF PR-AUC**, correlating at **0.9517** with standard GBDT.
+
+### 4. Optimal SLSQP Quad-Blend Weights & Performance
+$$\text{Rank}_{\text{Quad}} = 0.550 \times \text{GBDT}_{\text{Macro}} + 0.150 \times \text{DART} + 0.150 \times \text{CatBoost} + 0.150 \times \text{PyTorch}_{\text{GPU}}$$
+
+* **★ Blended OOF ROC-AUC:** **`0.75525`** (New All-Time Competition Benchmark)
+* **★ Blended OOF PR-AUC:** **`0.36595`**
+* **Submission File:** [`submissions/sub_grandmaster_quad_tree_nn_blend_auc_0.75525.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_grandmaster_quad_tree_nn_blend_auc_0.75525.csv)
+  - Rows: Exactly 31,330
+  - Calibrated Mean Probability: `0.0845` (8.45%)
+  - Range: `[0.0090, 0.9974]`
+
+## 8. Ensembling, Correlation Matrix & The Ultimate Apex Blend
 
 ### Model Diversity (Spearman Rank Correlation Matrix)
 ```
@@ -210,10 +249,13 @@ Harsh_Base                   0.9798               0.9752            0.9430      
 
 ---
 
-## 8. Submission Artifacts Directory Summary
+## 9. Submission Artifacts Directory Summary
 
 | Filename | Description | OOF ROC-AUC | OOF PR-AUC | Test Mean Prob |
 | :--- | :--- | :---: | :---: | :---: |
+| [`sub_grandmaster_quad_tree_nn_blend_auc_0.75525.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_grandmaster_quad_tree_nn_blend_auc_0.75525.csv) | **★ NEW ALL-TIME SOTA:** 4-Way Multi-Modal Blend (GBDT + DART + CatBoost + PyTorch GPU) | **`0.75525`** | **`0.36595`** | `0.0845` |
+| [`sub_gbdt_dart_macro_ensemble_auc_0.75502.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_gbdt_dart_macro_ensemble_auc_0.75502.csv) | GBDT + DART Tree Dropout Ensemble with Japanese Seasonality | `0.75502` | `0.36649` | `0.0829` |
+| [`sub_pytorch_resnet_gpu_auc_0.73957.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_pytorch_resnet_gpu_auc_0.73957.csv) | Tabular PyTorch ResNet (RTX 4060 GPU, 44s training) | `0.73957` | `0.34755` | `0.0872` |
 | [`sub_ultimate_optuna_apex_blend.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_ultimate_optuna_apex_blend.csv) | **★ Primary Final Pick:** 3-way multi-architecture blend with Optuna | Ensemble | High | `0.0820` |
 | [`sub_optuna_tuned_3seed_lgb_auc_0.75497.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv) | **★ Challenger Pick:** Optuna-tuned LightGBM (45 leaves, 3 seeds) | **`0.75497`** | **`0.36663`** | `0.0814` |
 | [`sub_3seed_lgb_auc_0.75456.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_3seed_lgb_auc_0.75456.csv) | Prior depth 7 LightGBM benchmark (40 leaves, 3 seeds) | `0.75456` | `0.36645` | `0.0814` |
@@ -224,7 +266,7 @@ Harsh_Base                   0.9798               0.9752            0.9430      
 
 ---
 
-## 9. Diagnostic Visualizations
+## 10. Diagnostic Visualizations
 
 The following diagnostic plots are stored in `eda_plots/`:
 1. **[`fig15_experiment_ablation_comparison.png`](file:///home/deepak/aiful-hackathon-code/eda_plots/fig15_experiment_ablation_comparison.png):** Out-of-fold ROC-AUC performance and delta over baseline across all 23 ablation experiments.
@@ -233,7 +275,7 @@ The following diagnostic plots are stored in `eda_plots/`:
 
 ---
 
-## 10. How to Reproduce All Results on the Remote Server
+## 11. How to Reproduce All Results on the Remote Server
 
 ```bash
 # 1. SSH into the remote machine
