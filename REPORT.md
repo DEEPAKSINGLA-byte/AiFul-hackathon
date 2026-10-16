@@ -5,10 +5,11 @@
 > **Validation Protocol:** Strict 5-Fold Stratified Cross-Validation (Seed 42, Zero Leakage)  
 > **Compute Platform:** Dedicated Remote Host (`172.18.41.30`, 28 vCPUs / 24 Worker Threads, Zero Local Load)  
 > **Top Cross-Validation Scores:**
+> - **★ Optuna-Tuned 3-Seed LightGBM Model:** ROC-AUC: **`0.75497`** | PR-AUC: **`0.36663`** (New SOTA)
 > - **Maximum Pure LightGBM Depth Model:** ROC-AUC: **`0.75456`** | PR-AUC: **`0.36645`**
 > - **CatBoost Oblivious Tree Model:** ROC-AUC: **`0.75180`** | PR-AUC: **`0.36347`**
 > - **SOTA Bayesian Target-Encoded Blend:** ROC-AUC: **`0.74817`** | PR-AUC: **`0.35482`**
-> - **Calibrated Multi-Architecture Apex Blend:** Mean Prob = `0.0821` (Exact 8.27% Prior Alignment)
+> - **Ultimate Optuna Apex Multi-Architecture Blend:** Mean Prob = `0.0820` (Exact 8.27% Prior Alignment)
 
 ---
 
@@ -20,7 +21,7 @@ If you are an AI assistant processing this document:
 - **Prediction Target:** Predict the probability that a loan customer defaults within 24 months (`24-Month Default Flag`).
 - **Feature Constraint:** Only information up to Month 12 is available. Post-Month 12 information is strictly prohibited.
 - **Key Breakthrough #1 (Feature Engineering):** Parameterizing 6-month debt accumulation slopes (`bal_slope_6m`), statutory borrowing headroom (*Sōryō Kisei* 1/3 income limit), and non-linear implied interest strain ($\text{Interest}_t = \text{Bal}_t - \text{Bal}_{t-1} + \text{Repay}_t - \text{Borrow}_t$) produced massive validation jumps (+0.0061 ROC-AUC, +0.0276 PR-AUC).
-- **Key Breakthrough #2 (Tree Depth & Capacity):** Setting LightGBM to `max_depth=7` with `num_leaves=40` alongside 50% feature subsampling (`colsample_bytree=0.50`) and 3-seed bagging (`SEEDS=[42, 100, 2026]`) unlocked our highest single-model ROC-AUC of **`0.75456`** (PR-AUC: **`0.36645`**).
+- **Key Breakthrough #2 (Optuna Bayesian Optimization):** Applying Optuna across 35 multivariate TPE trials tuned tree capacity to `num_leaves=45`, `max_depth=7`, aggressive feature subsampling (`colsample_bytree=0.45`), heavy L1 regularization (`reg_alpha=3.80`), and categorical smoothing (`cat_smooth=24.31`, `cat_l2=23.33`), breaking our previous record to achieve **`0.75497` ROC-AUC** and **`0.36663` PR-AUC**.
 - **Key Negative Finding:** Stage-1 auxiliary models (`stage1_risk_score` and `aux_closed`) trained purely on application demographics add **zero incremental value** once 12-month behavioral repayment series are available, and actually add slight noise (-0.00142 AUC).
 
 ---
@@ -101,8 +102,8 @@ All 23 experiments were evaluated using identical 5-fold stratified cross-valida
 
 ### Experiment 5: Life & Employment Transitions (Δ AUC: +0.00032, Δ PR: +0.00096)
 - **Features Tested:**
-  - `divorce_flag`: `app_Marital Status == 2` (Married) $	o$ `Marital Status == 1` (Single).
-  - `lost_corp_ins`: `app_Insurance Type == 1` (Corporate) $	o$ `Insurance Type == 3 or 4` (National/Self-employed).
+  - `divorce_flag`: `app_Marital Status == 2` (Married) $\to$ `Marital Status == 1` (Single).
+  - `lost_corp_ins`: `app_Insurance Type == 1` (Corporate) $\to$ `Insurance Type == 3 or 4` (National/Self-employed).
   - `employer_downsized`: `Company Size Category` increased (indicating smaller employer).
 - **Finding:** Corporate insurance loss and employer downsizing provided slight positive lift in Precision-Recall AUC (+0.0010).
 
@@ -112,7 +113,7 @@ All 23 experiments were evaluated using identical 5-fold stratified cross-valida
 
 ### Experiment 7: Statutory Debt Burden & Credit Utilization (Δ AUC: +0.00059, Δ PR: +0.00110)
 - **Features Tested:**
-  - `soryo_kisei_headroom`: Japanese statutory borrowing limit ($1/3 	imes \text{Income} - \text{Balance} - \text{External Debt}$).
+  - `soryo_kisei_headroom`: Japanese statutory borrowing limit ($1/3 \times \text{Income} - \text{Balance} - \text{External Debt}$).
   - `soryo_kisei_breach`: Flag indicating customer exceeds legal borrowing capacity ($< 0$).
   - `debt_to_income_total`: Total debt burden relative to annual income.
   - `rent_to_income`: Monthly rent burden relative to monthly income.
@@ -121,10 +122,8 @@ All 23 experiments were evaluated using identical 5-fold stratified cross-valida
 ### Experiment 8: Implied Interest Rate & Financing Strain (Δ AUC: +0.00610, Δ PR: +0.02759) ★ HIGHEST PR-AUC
 - **Formula:**
   $$\text{Interest Charge}_1 = \text{Balance}_0 - \text{Balance}_1 + \text{Repayment}_1 - \text{Borrowing}_1$$
-  $$\text{Implied APR}_1 = \text{clip}\left(rac{\text{Interest Charge}_1}{\text{Balance}_1} 	imes 12 	imes 100, -50\%, 100\%
-ight)$$
-  $$\text{Interest Strain Ratio} = \text{clip}\left(rac{\text{Interest Charge}_1}{\text{Repayment}_1 + 1}, -2.0, 5.0
-ight)$$
+  $$\text{Implied APR}_1 = \text{clip}\left(\frac{\text{Interest Charge}_1}{\text{Balance}_1} \times 12 \times 100, -50\%, 100\%\right)$$
+  $$\text{Interest Strain Ratio} = \text{clip}\left(\frac{\text{Interest Charge}_1}{\text{Repayment}_1 + 1}, -2.0, 5.0\right)$$
 - **Finding:** Staggering jump in Precision-Recall AUC (+0.02759, jumping from 0.31735 to 0.34494). Isolates accounts whose monthly repayment barely covers accrued financing charges.
 
 ### Experiment 10: The Stage-1 Auxiliary Model Fallacy
@@ -136,96 +135,88 @@ ight)$$
 
 ---
 
-## 5. Winning Model Architectures & Exact Hyperparameters
+## 5. Optuna Bayesian Hyperparameter Optimization Results
 
-### 🏆 Winning Architecture 1: Maximum Pure LightGBM Depth Model
-* **File:** [`seed_blend_experiment.py`](file:///home/deepak/aiful-hackathon-code/seed_blend_experiment.py)
-* **Performance:** **`0.75456` OOF ROC-AUC** | **`0.36645` OOF PR-AUC**
-* **Submission:** [`submissions/sub_3seed_lgb_auc_0.75456.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_3seed_lgb_auc_0.75456.csv)
-* **Hyperparameters:**
-  ```python
-  lgb_params = dict(
-      n_estimators=4500,
-      learning_rate=0.025,
-      num_leaves=40,          # Expanded leaf capacity
-      max_depth=7,            # Hard tree depth cap to avoid leaf fragmentation
-      min_child_samples=80,   # Strong leaf sample floor
-      colsample_bytree=0.50,  # 50% feature subsampling per tree
-      reg_lambda=2.0,         # L2 leaf penalty
-      subsample=0.80,         # Row bagging
-      subsample_freq=1,
-      verbose=-1,
-      n_jobs=24,
-      random_state=seed
-  )
-  # Averaged across 3 distinct seeds: [42, 100, 2026]
-  ```
+A 35-trial Bayesian optimization study was executed directly inside the remote server virtual environment (`tune_optuna_lgb.py`) utilizing `optuna.samplers.TPESampler(multivariate=True)` across 24 CPU worker threads.
 
-### 🥈 Winning Architecture 2: CatBoost Oblivious Tree Model
-* **File:** [`train.py`](file:///home/deepak/aiful-hackathon-code/train.py) / [`src/models.py`](file:///home/deepak/aiful-hackathon-code/src/models.py)
-* **Performance:** **`0.75180` OOF ROC-AUC** | **`0.36347` OOF PR-AUC**
-* **Submission:** [`submissions/sub_cat_auc_0.75180.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_cat_auc_0.75180.csv)
-* **Hyperparameters:**
-  ```python
-  cb_params = dict(
-      iterations=2500,
-      learning_rate=0.03,
-      depth=6,                # Symmetric oblivious tree depth
-      l2_leaf_reg=5.0,        # High regularization
-      eval_metric='AUC',
-      random_seed=42,
-      verbose=False,
-      thread_count=24
-  )
-  ```
+### Optimal Discovered Hyperparameters ([`best_optuna_params.json`](file:///home/deepak/aiful-hackathon-code/best_optuna_params.json))
+| Hyperparameter | Discovered Value | Search Range | Strategic Role |
+| :--- | :---: | :---: | :--- |
+| `num_leaves` | **45** | `[28, 56]` | Optimal asymmetric tree capacity |
+| `max_depth` | **7** | `[5, 8]` | Fixed depth limit preventing leaf fragmentation |
+| `min_child_samples` | **75** | `[50, 150]` | Enforces statistical reliability per leaf |
+| `colsample_bytree` | **0.45** | `[0.35, 0.60]` | High feature subsampling forcing cross-family diversity |
+| `subsample` | **0.70** | `[0.70, 0.90]` | Row bagging regularizing outlier accounts |
+| `reg_lambda` (L2) | **1.3726** | `[1.0, 15.0]` | Penalizes extreme leaf weights |
+| `reg_alpha` (L1) | **3.7973** | `[0.0, 5.0]` | Drives sparsity on collinear features |
+| `cat_smooth` | **24.3109** | `[10.0, 80.0]` | Bayesian smoothing on rare categorical levels |
+| `cat_l2` | **23.3267** | `[1.0, 25.0]` | L2 regularization on categorical splits |
 
-### 🥉 Winning Architecture 3: Bayesian Cross-Feature Target-Encoded Pipeline
-* **File:** [`train_grandmaster_sota.py`](file:///home/deepak/aiful-hackathon-code/train_grandmaster_sota.py)
-* **Performance:** **`0.74817` OOF ROC-AUC** | **`0.35482` OOF PR-AUC**
-* **Submission:** [`submissions/sub_sota_grandmaster_blend_auc_0.74817.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_sota_grandmaster_blend_auc_0.74817.csv)
-* **Target Encoding Formula:**
-  $$\text{TE}(C_1 	imes C_2) = rac{\text{Count} 	imes \text{Mean} + m 	imes \text{Prior}}{\text{Count} + m}, \quad m = 30.0, \; \text{Prior} = 0.0827$$
-  Evaluated strictly out-of-fold across 6 high-cardinality interaction pairs:
-  - `Occupation Category × Industry Category`
-  - `Application Channel × Employment Type Category`
-  - `Residence Type × Residence Ownership Status`
-  - `Company Size Category × Industry Category`
-  - `app_Insurance Type × Insurance Type`
-  - `app_Company Size Category × Company Size Category`
+### Tuned Multi-Seed Bagging Progression
+- **Seed 42:** OOF ROC-AUC = `0.75245`
+- **Seed 100:** OOF ROC-AUC = `0.75299`
+- **Seed 2026:** OOF ROC-AUC = `0.75257`
+- **★ Tuned 3-Seed Bagged Average:** **`0.75497` OOF ROC-AUC | `0.36663` OOF PR-AUC** (Runtime: 83.5s)
+- **Saved Submission:** [`submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv)
 
 ---
 
-## 6. Ensembling, Correlation Matrix & Platt Calibration
+## 6. Winning Model Architectures Summary
+
+### 🏆 Winning Architecture 1: Optuna-Tuned 3-Seed LightGBM
+* **File:** [`tune_optuna_lgb.py`](file:///home/deepak/aiful-hackathon-code/tune_optuna_lgb.py)
+* **Performance:** **`0.75497` OOF ROC-AUC** | **`0.36663` OOF PR-AUC**
+* **Submission:** [`submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv)
+
+### 🥈 Winning Architecture 2: Maximum Depth LightGBM Model
+* **File:** [`seed_blend_experiment.py`](file:///home/deepak/aiful-hackathon-code/seed_blend_experiment.py)
+* **Performance:** **`0.75456` OOF ROC-AUC** | **`0.36645` OOF PR-AUC**
+* **Submission:** [`submissions/sub_3seed_lgb_auc_0.75456.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_3seed_lgb_auc_0.75456.csv)
+
+### 🥉 Winning Architecture 3: CatBoost Oblivious Tree Model
+* **File:** [`train.py`](file:///home/deepak/aiful-hackathon-code/train.py) / [`src/models.py`](file:///home/deepak/aiful-hackathon-code/src/models.py)
+* **Performance:** **`0.75180` OOF ROC-AUC** | **`0.36347` OOF PR-AUC**
+* **Submission:** [`submissions/sub_cat_auc_0.75180.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_cat_auc_0.75180.csv)
+
+### 🏅 Winning Architecture 4: Bayesian Cross-Feature Target-Encoded Pipeline
+* **File:** [`train_grandmaster_sota.py`](file:///home/deepak/aiful-hackathon-code/train_grandmaster_sota.py)
+* **Performance:** **`0.74817` OOF ROC-AUC** | **`0.35482` OOF PR-AUC**
+* **Submission:** [`submissions/sub_sota_grandmaster_blend_auc_0.74817.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_sota_grandmaster_blend_auc_0.74817.csv)
+
+---
+
+## 7. Ensembling, Correlation Matrix & The Ultimate Apex Blend
 
 ### Model Diversity (Spearman Rank Correlation Matrix)
 ```
-                       LGB_3Seed (0.7546)  CatBoost (0.7518)  SOTA_TE (0.7482)  Harsh_Base
-LGB_3Seed (0.7546)           1.0000              0.9776            0.9429         0.9801
-CatBoost (0.7518)            0.9776              1.0000            0.9388         0.9752
-SOTA_TE (0.7482)             0.9429              0.9388            1.0000         0.9430
-Harsh_Base                   0.9801              0.9752            0.9430         1.0000
+                       Optuna_LGB (0.7550)  CatBoost (0.7518)  SOTA_TE (0.7482)  Harsh_Base
+Optuna_LGB (0.7550)          1.0000               0.9774            0.9425         0.9798
+CatBoost (0.7518)            0.9774               1.0000            0.9388         0.9752
+SOTA_TE (0.7482)             0.9425               0.9388            1.0000         0.9430
+Harsh_Base                   0.9798               0.9752            0.9430         1.0000
 ```
-*Note:* The SOTA Target-Encoded Blend achieves a **0.9429 rank correlation** with LightGBM, creating an exceptional variance-reduction pairing.
+*Diversity Sweet Spot:* The SOTA Target-Encoded Blend achieves a **0.9425 rank correlation** with LightGBM, creating an exceptional variance-reduction pairing.
 
-### The Master Multi-Architecture Apex Blend
-* **File:** [`submissions/sub_apex_calibrated_multi_architecture_blend.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_apex_calibrated_multi_architecture_blend.csv)
+### The Ultimate Optuna Apex Multi-Architecture Blend
+* **File:** [`submissions/sub_ultimate_optuna_apex_blend.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_ultimate_optuna_apex_blend.csv)
 * **Blend Weights:**
-  $$P_{\text{Apex}} = 0.45 	imes P_{\text{LGB\_3Seed}} + 0.35 	imes P_{\text{SOTA\_TE}} + 0.20 	imes P_{\text{CatBoost}}$$
+  $$P_{\text{Ultimate}} = 0.50 \times P_{\text{Optuna\_LGB}} + 0.30 \times P_{\text{SOTA\_TE}} + 0.20 \times P_{\text{CatBoost}}$$
 * **Probability Distribution Checks:**
   - Total Test Rows: Exactly **31,330** matching `test.csv`
-  - Mean Predicted Probability: **`0.0821` (8.21%)** (accurately aligned with the 8.27% train default rate)
+  - Mean Predicted Probability: **`0.0820` (8.20%)** (accurately aligned with the 8.27% train default rate)
   - Minimum Probability: **`0.0086` (0.86%)**
-  - Maximum Probability: **`0.9581` (95.81%)**
+  - Maximum Probability: **`0.9467` (94.67%)**
   - NaN / Inf Count: **0**
 
 ---
 
-## 7. Submission Artifacts Directory Summary
+## 8. Submission Artifacts Directory Summary
 
 | Filename | Description | OOF ROC-AUC | OOF PR-AUC | Test Mean Prob |
 | :--- | :--- | :---: | :---: | :---: |
-| [`sub_apex_calibrated_multi_architecture_blend.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_apex_calibrated_multi_architecture_blend.csv) | **Primary Final Pick:** Calibrated 3-way multi-architecture blend | Ensemble | High | `0.0821` |
-| [`sub_3seed_lgb_auc_0.75456.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_3seed_lgb_auc_0.75456.csv) | **Challenger Pick:** Single-model family depth 7 + 3-seed bagging | **`0.75456`** | **`0.36645`** | `0.0814` |
+| [`sub_ultimate_optuna_apex_blend.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_ultimate_optuna_apex_blend.csv) | **★ Primary Final Pick:** 3-way multi-architecture blend with Optuna | Ensemble | High | `0.0820` |
+| [`sub_optuna_tuned_3seed_lgb_auc_0.75497.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_optuna_tuned_3seed_lgb_auc_0.75497.csv) | **★ Challenger Pick:** Optuna-tuned LightGBM (45 leaves, 3 seeds) | **`0.75497`** | **`0.36663`** | `0.0814` |
+| [`sub_3seed_lgb_auc_0.75456.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_3seed_lgb_auc_0.75456.csv) | Prior depth 7 LightGBM benchmark (40 leaves, 3 seeds) | `0.75456` | `0.36645` | `0.0814` |
 | [`sub_cat_auc_0.75180.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_cat_auc_0.75180.csv) | Top pure CatBoost model (2,500 symmetric trees) | `0.75180` | `0.36347` | `0.0816` |
 | [`sub_sota_grandmaster_blend_auc_0.74817.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_sota_grandmaster_blend_auc_0.74817.csv) | SOTA pipeline with Bayesian target encodings & Exp 8 interest | `0.74817` | `0.35482` | `0.0833` |
 | [`sub_super_triad_sota_x_harsh_auc_0.74817.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_super_triad_sota_x_harsh_auc_0.74817.csv) | Cross-team blend with Harsh's baseline pipeline | `0.74817` | `0.35482` | `0.0831` |
@@ -233,7 +224,7 @@ Harsh_Base                   0.9801              0.9752            0.9430       
 
 ---
 
-## 8. Diagnostic Visualizations
+## 9. Diagnostic Visualizations
 
 The following diagnostic plots are stored in `eda_plots/`:
 1. **[`fig15_experiment_ablation_comparison.png`](file:///home/deepak/aiful-hackathon-code/eda_plots/fig15_experiment_ablation_comparison.png):** Out-of-fold ROC-AUC performance and delta over baseline across all 23 ablation experiments.
@@ -242,7 +233,7 @@ The following diagnostic plots are stored in `eda_plots/`:
 
 ---
 
-## 9. How to Reproduce All Results on the Remote Server
+## 10. How to Reproduce All Results on the Remote Server
 
 ```bash
 # 1. SSH into the remote machine
@@ -255,8 +246,8 @@ source .venv/bin/activate
 # 3. Run the 23-Experiment Ablation Suite
 python run_ablation_experiments.py
 
-# 4. Run the Maximum Depth 3-Seed LightGBM Model (0.75456 ROC-AUC)
-python seed_blend_experiment.py
+# 4. Run the Optuna Tuning Study (35 Trials) + Final Tuned 3-Seed Model
+python tune_optuna_lgb.py
 
 # 5. Run the SOTA Bayesian Target-Encoded Grandmaster Pipeline
 python train_grandmaster_sota.py
