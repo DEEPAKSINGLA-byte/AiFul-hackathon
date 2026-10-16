@@ -1,0 +1,8 @@
+# Datasets (Must not be pushed to GitHub)
+datasets/
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
