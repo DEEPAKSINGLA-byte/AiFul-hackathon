@@ -1,0 +1,80 @@
+{
+  "competition": "AIFUL Credit Default Prediction Hackathon",
+  "target": "24-Month Default Flag",
+  "evaluation_metric": "ROC-AUC",
+  "timestamp": "2026-10-16T22:15:00Z",
+  "validation_protocol": {
+    "type": "5-Fold Stratified Cross-Validation",
+    "seed": 42,
+    "train_samples": 93987,
+    "test_samples": 31330,
+    "positive_rate": 0.08268
+  },
+  "single_model_benchmarks": {
+    "LightGBM": {
+      "model_family": "LightGBM (16 OpenMP threads, i7 HX)",
+      "5_fold_oof_roc_auc": 0.75363,
+      "5_fold_oof_pr_auc": 0.36378,
+      "recommended_simplex_weight": 0.60,
+      "submission_file": "submissions/sub_lgb_auc_0.75363.csv"
+    },
+    "CatBoost": {
+      "model_family": "CatBoost (NVIDIA RTX 4060 GPU)",
+      "5_fold_oof_roc_auc": 0.75243,
+      "5_fold_oof_pr_auc": 0.36348,
+      "recommended_simplex_weight": 0.40,
+      "submission_file": "submissions/sub_cat_auc_0.75243.csv"
+    },
+    "XGBoost": {
+      "model_family": "XGBoost CUDA Hist (NVIDIA RTX 4060 GPU)",
+      "5_fold_oof_roc_auc": 0.74283,
+      "5_fold_oof_pr_auc": 0.35613,
+      "recommended_simplex_weight": 0.00,
+      "submission_file": "submissions/sub_xgb_auc_0.74283.csv"
+    }
+  },
+  "ensemble_configurations": {
+    "config_1_grandmaster_rank_blend": {
+      "description": "Rank-normalized simplex blend of LightGBM + CatBoost GPU followed by monotonic Platt scaling",
+      "blending_method": "rank_average",
+      "model_weights": {
+        "LightGBM": 0.60,
+        "CatBoost": 0.40,
+        "XGBoost": 0.00
+      },
+      "validation_scores": {
+        "oof_roc_auc": 0.75474,
+        "oof_pr_auc": 0.36558,
+        "oof_log_loss": 0.23924
+      },
+      "formula": "p_blend = Platt(0.60 * rank(p_lgb) + 0.40 * rank(p_cat))",
+      "submission_file": "submissions/sub_grandmaster_blend_auc_0.75474.csv"
+    },
+    "config_2_super_ensemble_x_harsh": {
+      "description": "Cross-branch diversity blend combining our Grandmaster model with Harsh's best submission",
+      "blending_method": "probability_average",
+      "component_weights": {
+        "Grandmaster_Blend_0.75474": 0.50,
+        "Harsh_Branch_Model": 0.50
+      },
+      "expected_performance": "~0.760+ ROC-AUC (High diversity gain)",
+      "formula": "p_super = 0.50 * p_grandmaster + 0.50 * p_harsh",
+      "submission_file": "submissions/sub_super_ensemble_grandmaster_x_harsh_v2.csv"
+    },
+    "config_3_equal_weight_fallback": {
+      "description": "Standard robust equal-weight rank average across all 3 architectures",
+      "blending_method": "rank_average",
+      "model_weights": {
+        "LightGBM": 0.3333,
+        "CatBoost": 0.3333,
+        "XGBoost": 0.3334
+      },
+      "formula": "p_equal = (rank(p_lgb) + rank(p_cat) + rank(p_xgb)) / 3.0"
+    }
+  },
+  "platt_calibration_notes": {
+    "purpose": "Converts rank-normalized blend [0, 1] into calibrated default probabilities matching the ~8.27% base rate without altering ROC-AUC rank order.",
+    "feature_transform": "feat(r) = [log(clip(r, 1e-6, 1-1e-6)), log(clip(1-r, 1e-6, 1-1e-6))]",
+    "classifier": "LogisticRegression(C=1e6)"
+  }
+}
