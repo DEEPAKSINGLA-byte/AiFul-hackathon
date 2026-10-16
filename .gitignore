@@ -1,9 +1,22 @@
-# Datasets (Must not be pushed to GitHub)
+# Datasets & External Worktrees
 datasets/
+harsh/
 
-# Python & Jupyter
+# Python, Caches & Logs
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
 .ipynb_checkpoints/
 catboost_info/
+*.log
+*.pkl
+
+# Out-of-fold large matrices
+submissions/oof_predictions*.csv
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+
