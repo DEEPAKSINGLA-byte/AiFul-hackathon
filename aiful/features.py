@@ -404,6 +404,17 @@ def post_eda_features(d: pd.DataFrame, ids: pd.Series) -> pd.DataFrame:
     f['minpay_below_tier'] = (repay1 < 0.95 * expected_minpay).astype(np.int32)
     f['minpay_exact_tier'] = ((repay1 >= 0.95 * expected_minpay) & (repay1 <= 1.05 * expected_minpay)).astype(np.int32)
 
+    # Repayment Deterioration & Volatility (Exp 2)
+    ra_inc = monthly_increments(d, window_cols('Repayment', 'Amount'))
+    m1_inc = ra_inc[:, 0]
+    hist_ra = ra_inc[:, 1:]
+    mean_hist_ra = np.mean(hist_ra, axis=1)
+    f['repay_to_outstanding_balance'] = (m1_inc / (bal + 1.0)).astype(np.float32)
+    std_ra = np.std(ra_inc, axis=1)
+    f['repay_volatility_cv'] = (std_ra / (np.mean(ra_inc, axis=1) + 1.0)).astype(np.float32)
+    f['repay_ratio_m1_to_hist'] = (m1_inc / (mean_hist_ra + 1.0)).astype(np.float32)
+    f['repay_dropped_to_zero'] = ((m1_inc == 0) & (mean_hist_ra > 5000)).astype(np.int32)
+
     return f
 
 
