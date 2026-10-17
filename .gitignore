@@ -1,6 +1,8 @@
 # Datasets & external checkouts
 datasets/
 harsh/
+aarav/
+reman/
 
 # Run outputs (OOF/test predictions, caches); keep the submission log under version control
 runs/*
