@@ -1,0 +1,5 @@
+error_type,count,median_bal,median_income,median_pred_prob
+False Negative (Surprise Default),3097,291315.0,3000000.0,0.052242670745101825
+False Positive (False Alarm),20190,358494.5,3205000.0,0.11469725319131127
+True Negative,66026,264966.5,3000000.0,0.04209511138833781
+True Positive,4674,299341.0,3100000.0,0.2081728748727858

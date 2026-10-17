@@ -1,0 +1,69 @@
+feature_name,source_dataset,information_time,intended_meaning,potential_leakage_risk,unit_concerns,recommended_treatment
+ID,customers.csv,Application,Unique Customer Identifier (Decodes Loan Origination Date),No,ID Integer,Preserve; use to decode Day of Year/Month
+12-Month Default Flag,customers.csv,Outcome at Month 12,12-Month Default Target (Auxiliary only),CRITICAL DIRECT LEAKAGE if in Train Matrix,Binary Flag,EXCLUDE from direct 24M features; auxiliary model only
+Application Channel,customers.csv,Application,"Channel of Loan Application (PC, Mobile, Office)",No,"Category Code (1, 17, 18, 20)",One-hot / Frequency / Target encode
+Gender,customers.csv,Application,"Gender of Applicant (1=Male, 2=Female)",No,"Binary Category (1, 2)",Demographic subgroup audit; preserve as categorical
+Marital Status,customers.csv,Application,"Marital Status at Application (1=Single, 2=Married)",No,"Binary Category (1, 2)",Compare transition with train Marital Status
+Age (in months),customers.csv,Application,Age of applicant at loan issue in months,No,Months Integer,Divide by 12 for years; preserve raw months
+Residence Period (in months),customers.csv,Application,Length of stay at current address in months,No,Months Integer,Preserve; check stability vs age
+Occupation Category,customers.csv,Application,Occupation category code (140-1540),No,Category Code,Target / Frequency encode
+Industry Category,customers.csv,Application,"Industry category code (1-99, 99=Other)",No,Category Code (99=Other),Flag sentinel 99; target encode
+Employment Type Category,customers.csv,Application,Employment status (1=Permanent to 8=Contract),No,Category Code (1-8),Key credit tiering feature
+Insurance Type,customers.csv,Application,"Health insurance type (0=Unknown, 1=Social, 3=National, 4=Self)",No,Category Code (0=Sentinel),Compare transition with train Insurance Type
+Company Size Category,customers.csv,Application,Size of employer (1=Public to 9=Sole Prop),No,Category Code (1-9),Compare transition with train Company Size
+Business Entity Type,customers.csv,Application,Legal business entity of employer (1-9),No,Category Code,Target encode / missing indicator
+Declared Annual Income,customers.csv,Application,Applicant self-reported annual income,No,Raw JPY (Median ¥3M),Empirically raw JPY; compare with Total Annual Income
+Payday,customers.csv,Application,Day of month salary is received (1-31),No,Day of Month (1-31),Combine with origination date for liquidity proximity
+Declared Number of Borrowings,customers.csv,Application,Self-reported external loan count,No,Count (0=37.1%),Debt burden indicator
+Declared Borrowing Amount,customers.csv,Application,Self-reported external loan balance,No,Raw JPY (Median ¥300k),Compute Sōryō Kisei 1/3 income headroom
+Desired Credit Limit,customers.csv,Application,Requested credit facility line limit,No,Raw JPY (Median ¥200k),Compare with actual drawn balance
+Residence Type,customers.csv,Application,Type of residence (1=Detached to 6=Dorm),No,Category Code (1-6),Categorical feature
+Rent Burden,customers.csv,Application,Monthly rent payment,No,Raw JPY (Median ¥11k; 0=43.2%),Rent-to-income ratio; preserve raw JPY
+Residence Ownership Status,customers.csv,Application,"Home ownership (0=Unknown 55.8%, 1=Sole, 2=Joint, 3=Rent)",No,Category Code (0=Sentinel),Flag sentinel 0; highly predictive
+Number of Dependents,customers.csv,Application,Financial dependents count,No,Count (0-8),Burden ratio per family member
+Number of Dependent Children,customers.csv,Application,Financial dependent children count,No,Count (0-6),Burden ratio
+Home Phone Number Available,customers.csv,Application,"Home landline provided (0=No, 1=Yes)",No,Binary Flag,Verification proxy
+Mobile Phone Number Available,customers.csv,Application,"Mobile phone provided (0=No, 1=Yes)",No,Binary Flag,Verification proxy
+Employer Phone Number Available,customers.csv,Application,"Workplace phone provided (0=No, 1=Yes)",No,Binary Flag,Employment verification proxy
+Driver Licence Number Available,customers.csv,Application,"Driver license provided (0=No, 1=Yes)",No,Binary Flag,KYC compliance proxy
+ID,train.csv / test.csv,Origination / Issue Date,Unique Account ID,No,ID Integer,Decode issue date
+24-Month Default Flag,train.csv / test.csv,Outcome at Month 24,Default status at Month 24 (Target),TARGET VARIABLE,"Binary (0, 1)",Target variable; only in train.csv
+Marital Status,train.csv / test.csv,Month 12 Snapshot,Marital status updated at Month 12,No,"Category Code (1, 2)",Track transition from application
+Insurance Type,train.csv / test.csv,Month 12 Snapshot,Insurance type updated at Month 12,No,Category Code (1-4),Track transition from application
+Company Size Category,train.csv / test.csv,Month 12 Snapshot,Company size updated at Month 12,No,Category Code (1-9),Track transition from application
+Work Experience (months),train.csv / test.csv,Month 12 Snapshot,Work experience at current job as of Month 12,No,Months Integer (Includes negative),Preserve negative values as recent job change / probation
+Income Proof Submitted,train.csv / test.csv,Month 12 Cumulative,Income certificate verification submitted,No,"Binary (0, 1)",Verification signal; interacts with income
+Total Annual Income,train.csv / test.csv,Month 12 Snapshot,Updated annual income at Month 12,No,Raw JPY (Median ¥3M),Income growth ratio vs Declared Income
+Auto-Debit Flag,train.csv / test.csv,Month 12 Snapshot,Enrolled in automatic bank account debit,No,"Binary (0, 1)",Collection mechanism; risk indicator
+Number of Loan Settlements,train.csv / test.csv,Month 1-12 Cumulative,Loan payoffs/settlements in Month 1 to 12,No,Count (0=87.8%),Churn / refinancing indicator
+Outstanding Loan Balance,train.csv / test.csv,Month-end before M12,Balance as of last month-end before Ref Date (M0),No,Raw JPY,Key debt level; compare with past balances
+Balance 1 Month Ago,train.csv / test.csv,Month-end M-1,Balance at month-end -1 month (M-1),No,Raw JPY,Balance delta & implied interest denominator
+Balance 2 Months Ago,train.csv / test.csv,Month-end M-2,Balance at month-end -2 months (M-2),No,Raw JPY,Trajectory modeling
+Balance 3 Months Ago,train.csv / test.csv,Month-end M-3,Balance at month-end -3 months (M-3),No,Raw JPY,Trajectory modeling
+Balance 4 Months Ago,train.csv / test.csv,Month-end M-4,Balance at month-end -4 months (M-4),No,Raw JPY,Trajectory modeling
+Balance 5 Months Ago,train.csv / test.csv,Month-end M-5,Balance at month-end -5 months (M-5),No,Raw JPY,Trajectory modeling
+Balance 6 Months Ago,train.csv / test.csv,Month-end M-6,Balance at month-end -6 months (M-6),No,Raw JPY,Trajectory modeling & 6M accumulation slope
+Additional Borrowing Amount (Past 1 Month),train.csv / test.csv,Cumulative 1M to Ref Date,Cumulative new borrowing in past 1 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 1 Month),train.csv / test.csv,Cumulative 1M to Ref Date,Cumulative new borrowing draws in past 1 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 1 Month),train.csv / test.csv,Cumulative 1M to Ref Date,Cumulative repayments received in past 1 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 1 Month),train.csv / test.csv,Cumulative 1M to Ref Date,Cumulative repayments count in past 1 months,No,Count,De-cumulate via successive differences
+Additional Borrowing Amount (Past 2 Months),train.csv / test.csv,Cumulative 2M to Ref Date,Cumulative new borrowing in past 2 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 2 Months),train.csv / test.csv,Cumulative 2M to Ref Date,Cumulative new borrowing draws in past 2 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 2 Months),train.csv / test.csv,Cumulative 2M to Ref Date,Cumulative repayments received in past 2 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 2 Months),train.csv / test.csv,Cumulative 2M to Ref Date,Cumulative repayments count in past 2 months,No,Count,De-cumulate via successive differences
+Additional Borrowing Amount (Past 3 Months),train.csv / test.csv,Cumulative 3M to Ref Date,Cumulative new borrowing in past 3 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 3 Months),train.csv / test.csv,Cumulative 3M to Ref Date,Cumulative new borrowing draws in past 3 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 3 Months),train.csv / test.csv,Cumulative 3M to Ref Date,Cumulative repayments received in past 3 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 3 Months),train.csv / test.csv,Cumulative 3M to Ref Date,Cumulative repayments count in past 3 months,No,Count,De-cumulate via successive differences
+Additional Borrowing Amount (Past 4 Months),train.csv / test.csv,Cumulative 4M to Ref Date,Cumulative new borrowing in past 4 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 4 Months),train.csv / test.csv,Cumulative 4M to Ref Date,Cumulative new borrowing draws in past 4 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 4 Months),train.csv / test.csv,Cumulative 4M to Ref Date,Cumulative repayments received in past 4 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 4 Months),train.csv / test.csv,Cumulative 4M to Ref Date,Cumulative repayments count in past 4 months,No,Count,De-cumulate via successive differences
+Additional Borrowing Amount (Past 5 Months),train.csv / test.csv,Cumulative 5M to Ref Date,Cumulative new borrowing in past 5 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 5 Months),train.csv / test.csv,Cumulative 5M to Ref Date,Cumulative new borrowing draws in past 5 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 5 Months),train.csv / test.csv,Cumulative 5M to Ref Date,Cumulative repayments received in past 5 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 5 Months),train.csv / test.csv,Cumulative 5M to Ref Date,Cumulative repayments count in past 5 months,No,Count,De-cumulate via successive differences
+Additional Borrowing Amount (Past 6 Months),train.csv / test.csv,Cumulative 6M to Ref Date,Cumulative new borrowing in past 6 months,No,Raw JPY,De-cumulate via successive differences
+Additional Borrowing Count (Past 6 Months),train.csv / test.csv,Cumulative 6M to Ref Date,Cumulative new borrowing draws in past 6 months,No,Count,De-cumulate via successive differences
+Repayment Amount (Past 6 Months),train.csv / test.csv,Cumulative 6M to Ref Date,Cumulative repayments received in past 6 months,No,Raw JPY,De-cumulate via successive differences
+Repayment Count (Past 6 Months),train.csv / test.csv,Cumulative 6M to Ref Date,Cumulative repayments count in past 6 months,No,Count,De-cumulate via successive differences

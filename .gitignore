@@ -1,8 +1,12 @@
-# Datasets & External Worktrees
+# Datasets & external checkouts
 datasets/
 harsh/
 
-# Python, Caches & Logs
+# Run outputs (OOF/test predictions, caches); keep the submission log under version control
+runs/*
+!runs/submission_log.csv
+
+# Python, caches & logs
 __pycache__/
 *.py[cod]
 *$py.class
@@ -12,11 +16,10 @@ catboost_info/
 *.log
 *.pkl
 
-# Out-of-fold large matrices
+# Legacy out-of-fold matrices in submissions/
 submissions/oof_predictions*.csv
 
 # IDE & OS
 .vscode/
 .idea/
 .DS_Store
-
