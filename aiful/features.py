@@ -372,6 +372,38 @@ def post_eda_features(d: pd.DataFrame, ids: pd.Series) -> pd.DataFrame:
     corrected_interest = delta_bal + repay1 - d['Additional Borrowing Amount (Past 1 Month)']
     f['corrected_implied_interest_m1'] = corrected_interest.astype(np.float32)
     f['interest_to_repay_strain'] = (corrected_interest / (repay1 + 1.0)).clip(-2.0, 5.0).astype(np.float32)
+
+    # Reman Round-3: Month 13 relative to own historical median reduction
+    B = d[BAL_COLS].to_numpy(float)  # B[:, 0]=Outstanding, B[:, 1]=Balance 1M Ago, ..., B[:, 6]=Balance 6M Ago
+    hist_decs = np.column_stack([B[:, i] - B[:, i - 1] for i in range(2, 7)])
+    med_dec = np.nanmedian(hist_decs, axis=1)
+    mean_dec = np.nanmean(hist_decs, axis=1)
+    m13_dec = B[:, 1] - B[:, 0]  # Reduction from Balance 1M Ago to Outstanding
+    safe_med = np.where(np.abs(med_dec) < 1.0, np.nan, med_dec)
+    r_dec = m13_dec / safe_med
+    f['m13_dec_to_med'] = r_dec.astype(np.float32)
+    f['m13_dec_minus_mean'] = (m13_dec - mean_dec).astype(np.float32)
+    f['m13_stalled'] = ((r_dec > -0.5) & (r_dec <= 0.05) & (med_dec > 0)).astype(np.int32)
+    f['m13_on_track'] = ((r_dec > 0.9) & (r_dec <= 1.1)).astype(np.int32)
+    f['m13_x_dom'] = (r_dec * day).astype(np.float32)
+
+    # Reman Round-3: Multi-month statutory APR tier & excess strain
+    ba_m1 = d['Additional Borrowing Amount (Past 1 Month)']
+    prev_b1 = d['Balance 1 Month Ago']
+    clean_m1 = (ba_m1 == 0) & (repay1 > 0) & (prev_b1 > 20000)
+    implied_apr = np.where(clean_m1, (repay1 - (prev_b1 - bal)) / np.maximum(prev_b1, 1.0) * 12.0, np.nan)
+    f['implied_apr_m1'] = implied_apr.astype(np.float32)
+    f['apr_statutory_tier'] = np.select([implied_apr < 0.165, implied_apr < 0.19, implied_apr < 0.21], [15, 18, 20], default=-1).astype(np.int32)
+    f['apr_excess_m1'] = (implied_apr > 0.30).astype(np.int32)
+
+    # Reman Round-3: Minimum-payment ratio per balance tier
+    edges = [0, 1e5, 2e5, 4e5, 5e5, 7e5, 1e6, 2e6, np.inf]
+    pays = [4000, 8000, 11000, 13000, 18000, 26000, 30000, 40000]
+    expected_minpay = np.select([(bal > edges[i]) & (bal <= edges[i + 1]) for i in range(8)], pays, default=4000)
+    f['minpay_ratio_m1'] = (repay1 / expected_minpay).astype(np.float32)
+    f['minpay_below_tier'] = (repay1 < 0.95 * expected_minpay).astype(np.int32)
+    f['minpay_exact_tier'] = ((repay1 >= 0.95 * expected_minpay) & (repay1 <= 1.05 * expected_minpay)).astype(np.int32)
+
     return f
 
 
