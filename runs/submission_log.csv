@@ -6,3 +6,4 @@ created,file,name,cv_auc,cv_pr_auc,mean_pred,run_dir,host,public_lb,note
 2026-10-17T12:02:44,sub_20261017-1202_lgb-base_cv0.75206.csv,lgb-base,0.75206,0.36346,0.0815,20261017-120244_lgb-base,A18LAB-20,,refactor verification
 2026-10-17T12:33:52,sub_20261017-1233_blend-all-9_cv0.75637.csv,blend-all-9,0.75637,0.36732,0.0830,20261017-123352_blend-all-9,A18LAB-20,,caruana over 9 runs
 2026-10-17T12:33:57,sub_20261017-1233_blend-lgb-xgb-cat_cv0.75584.csv,blend-lgb-xgb-cat,0.75584,0.36753,0.0827,20261017-123356_blend-lgb-xgb-cat,A18LAB-20,,3 families grid
+2026-10-17T13:02:35,sub_20261017-1302_blend-team-12_cv0.75681.csv,blend-team-12,0.75681,0.36775,0.0833,20261017-130235_blend-team-12,A18LAB-20,,9 deepak runs + harsh lgb/cat/dart OOF

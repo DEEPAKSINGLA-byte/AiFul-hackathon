@@ -1,0 +1,49 @@
+date,owner,run_or_file,model_family,features,folds_x_seeds,oof_roc_auc,oof_pr_auc,public_lb,score_status,where_trained,notes
+2026-10-16,harsh,submission.csv (first blend),LGB70+XGB30 blend,harsh 157,5x?,0.75432,,0.76670,verified (Harsh LOG.csv),Harsh local,first team submission
+2026-10-16,harsh,1016_2142_cat25-lgb65-xgb10_cv0.75456.csv,CAT25+LGB65+XGB10 blend,harsh 157,5,0.75456,,0.76625,verified (Harsh LOG.csv),Harsh local,
+2026-10-16,harsh,1016_2304_lgb45-cat35-dart20_foldavg_cv0.75481.csv,LGB45+CAT35+DART20 blend,harsh 157,5,0.75481,,0.76712,verified (Harsh LOG.csv),Harsh local,fold-averaged test preds
+2026-10-16,harsh,1016_2305_lgbfull45-cat35-dart20_fullrefit_cv0.75481.csv,LGB45+CAT35+DART20 blend,harsh 157,5,0.75481,,0.76693,verified (Harsh LOG.csv),Harsh local,LGB refit on 100% train
+2026-10-16,harsh,1016_1822_nn100_nnonly_cv0.74662.csv,PyTorch MLP,harsh 157,5x5,0.74662,,0.76004,verified (Harsh LOG.csv),Kaggle GPU,
+2026-10-16,harsh,1016_1824_nn15-cat25-lgb35-dart25_blend_cv0.75507.csv,NN15+CAT25+LGB35+DART25 blend,harsh 157,5,0.75507,,0.76736,verified (Harsh LOG.csv),Kaggle + local,
+2026-10-17,harsh,1017_0122_ens-all..._cv0.75640.csv,Caruana ensemble of 9 models,harsh 157,10 (Kaggle) / 5 (local),0.75640,,0.76755,verified (Harsh LOG.csv),Kaggle + local,10-fold OOF slightly optimistic vs 5-fold
+2026-10-17,harsh,1017_0201_stack-test_logreg_9models_cv0.75604.csv,LogReg stack of 9 models,harsh 157,10/5,0.75604,,0.76762,verified (Harsh LOG.csv),Kaggle + local,
+2026-10-17,harsh,1017_0630_lgb_optuna_10f10s_cv0.75633.csv,LightGBM Optuna,harsh 157,10x10,0.75633,,,verified (Harsh LOG.csv),Kaggle,not yet submitted
+2026-10-17,harsh,1017_0644_lgb_deepak_10f10s_cv0.75572.csv,LightGBM (Deepak recipe port),harsh 157,10x10,0.75572,,,verified (Harsh LOG.csv),Kaggle,not yet submitted
+2026-10-17,harsh,research F4_deepak_block+F5_aux_v2,LightGBM feature study,harsh 157 + 28,5x3,0.75503,,,verified (experiment_log.csv),Harsh local,+0.0005 vs 0.75451 baseline; only kept families
+2026-10-17,harsh,research month13 safe tier,LightGBM feature study,strict month-12 cutoff,5x3,0.74221,,,verified (experiment_log.csv),Harsh local,-0.0123: value of post-cutoff info in Outstanding Loan Balance
+2026-10-16,deepak,sub_lgb_auc_0.75363.csv,LightGBM,unified,5x1,0.75363,0.36378,,reported (REPORT.md),laptop,
+2026-10-16,deepak,sub_cat_auc_0.75243.csv,CatBoost GPU,unified,5x1,0.75243,0.36348,,reported (REPORT.md),laptop GPU,
+2026-10-16,deepak,sub_xgb_auc_0.74283.csv,XGBoost GPU,unified,5x1,0.74283,0.35613,,reported (REPORT.md),laptop GPU,
+2026-10-16,deepak,sub_grandmaster_blend_auc_0.75474.csv,LGB60+CAT40 rank blend,unified,5x1,0.75474,0.36558,,reported (REPORT.md),laptop,
+2026-10-16,deepak,sub_final_grandmaster_blend_auc_0.74405.csv,LGB+CAT+XGB blend (ablation set),ablation 147,5x1,0.74405,0.32945,,reported (REPORT.md),remote,
+2026-10-17,deepak,sub_3seed_lgb_auc_0.75456.csv,LightGBM 3-seed,inter (176),5x3,0.75456,0.36645,0.76836,verified (re-run 0.75456) / public from insights.md,remote,TEAM BEST PUBLIC (rank #7 per Harsh)
+2026-10-17,deepak,sub_optuna_tuned_3seed_lgb_auc_0.75497.csv,LightGBM Optuna 3-seed,inter (176),5x3,0.75497,0.36663,,reported (REPORT.md),remote,REPORT.md claims public 0.76868 / #1 - unconfirmed
+2026-10-17,deepak,sub_sota_grandmaster_blend_auc_0.74817.csv,target-encoded LGB/CAT/XGB blend,TE pipeline,5x1,0.74817,0.35482,,reported (REPORT.md),remote,
+2026-10-17,deepak,sub_super_triad_sota_x_harsh_auc_0.74817.csv,TE blend x Harsh baseline,mixed,-,,,0.76660,public from insights.md,remote,no OOF for the Harsh part
+2026-10-17,deepak,sub_ultimate_optuna_apex_blend.csv,0.45 LGB3seed + 0.35 TE + 0.20 CAT,mixed,-,,,0.76779,public from insights.md,remote,hand-set weights
+2026-10-17,deepak,sub_gbdt_dart_macro_ensemble_auc_0.75502.csv,GBDT+DART blend,full (189),5x3 + 5x1,0.75502,0.36649,,reported (REPORT.md),remote,
+2026-10-17,deepak,sub_pytorch_resnet_gpu_auc_0.73957.csv,Tabular ResNet,unified no aux,5x1,0.73957,0.34755,,reported (REPORT.md),laptop GPU,
+2026-10-17,deepak,sub_grandmaster_quad_tree_nn_blend_auc_0.75525.csv,GBDT+DART+CAT+NN blend,mixed,-,0.75525,0.36595,,reported (REPORT.md),remote + laptop,
+2026-10-17,deepak,sub_post_eda_calibrated_sota_auc_0.75559.csv,LGB 10x3 + CAT 10x1 blend,post_eda (188),10x3 + 10x1,0.75559,,,reported (script output),remote,
+2026-10-17,deepak,sub_matrix_optimal_saturated_auc_0.74668.csv,LightGBM,matrix 177,5x1,0.74668,0.35608,,verified (re-run peak 0.74699),remote,do not submit (weak; flawed calibration)
+2026-10-17,deepak,runs/lgb-3seed,LightGBM 3-seed,inter (176),5x3,0.75456,0.36645,,verified (refactor run),remote,sub_20261017-1150_lgb-3seed_cv0.75456.csv
+2026-10-17,deepak,runs/lgb-optuna-10x5,LightGBM Optuna 10x5,full (189),10x5,0.75558,0.36730,,verified (refactor run),remote,sub_20261017-1155_lgb-optuna-10x5_cv0.75558.csv
+2026-10-17,deepak,runs/dart,LightGBM DART,full (189),5x1,0.74898,0.36259,,verified (refactor run),remote,sub_20261017-1158_dart_cv0.74898.csv
+2026-10-17,deepak,runs/lgb-base,LightGBM,unified (164),5x1,0.75206,,,verified (refactor run),remote,sub_20261017-1202_lgb-base_cv0.75206.csv
+2026-10-17,deepak,runs/lgb-post-eda-10x3,LightGBM,post_eda (188),10x3,0.75566,,,verified (refactor run),remote,component of post-eda-blend
+2026-10-17,deepak,runs/cat-post-eda,CatBoost,post_eda (188),10x1,0.75129,,,verified (refactor run),remote,component of post-eda-blend
+2026-10-17,deepak,runs/post-eda-blend,LGB+CAT rank blend,post_eda (188),10,0.75570,,,verified (refactor run),remote,sub_20261017-1202_post-eda-blend_cv0.75570.csv
+2026-10-17,deepak,runs/lgb-macro-3seed,LightGBM Optuna 3-seed,full (189),5x3,0.75506,0.36621,,verified (refactor run),remote,EDA follow-up baseline
+2026-10-17,deepak,runs/lgb-macro-3seed-traj,LightGBM Optuna 3-seed,full + trajectory (200),5x3,0.75489,0.36649,,verified (refactor run),remote,repay-drop / APR flags: no gain
+2026-10-17,deepak,runs/lgb-macro-3seed-all,LightGBM Optuna 3-seed,full + trajectory + post_eda,5x3,0.75449,0.36587,,verified (refactor run),remote,worse
+2026-10-17,deepak,runs/xgb-tuned-3seed,XGBoost (Harsh settings),full_traj,5x3,0.75467,0.36552,,verified (refactor run),remote,old XGB settings scored 0.728
+2026-10-17,deepak,runs/cat-full-5x3,CatBoost,full_traj,5x3,0.75340,0.36482,,verified (refactor run),remote,
+2026-10-17,deepak,runs/lgb-harsh-3seed,LightGBM (Harsh shape),full_traj,5x3,0.75499,0.36619,,verified (refactor run),remote,
+2026-10-17,deepak,runs/blend-lgb-xgb-cat,rank blend (grid),3 runs,-,0.75584,0.36753,,verified (refactor run),remote,sub_20261017-1233_blend-lgb-xgb-cat_cv0.75584.csv
+2026-10-17,deepak,runs/blend-all-9,Caruana rank blend of 9 runs,9 runs,-,0.75637,0.36732,,verified (refactor run),remote,sub_20261017-1233_blend-all-9_cv0.75637.csv; weights chosen on same OOF (slightly optimistic)
+2026-10-17,deepak,sub_nn_realmlp_gpu_auc_0.73879.csv,RealMLP (PyTorch),unified,5x1,0.73879,0.35183,,computed in DL suite (OOF not saved),laptop GPU,
+2026-10-17,deepak,sub_nn_temporal_bigru_gpu_auc_0.73975.csv,Conv1d + Bi-GRU dual-stream,unified + (6x5) sequence,5x1,0.73975,0.35245,,computed in DL suite (OOF not saved),laptop GPU,
+2026-10-17,deepak,sub_nn_dcn_v2_gpu_auc_0.72826.csv,DCN-v2,unified,5x1,0.72826,0.34330,,computed in DL suite (OOF not saved),laptop GPU,
+2026-10-17,deepak,DL triad (no file),rank blend RealMLP35+GRU40+DCN25,-,5x1,0.74429,0.35755,,computed in DL suite,laptop GPU,
+2026-10-17,deepak,sub_ultimate_apex_gbdt_neural_sota_auc_0.75710.csv,hand-weighted file blend,mixed,-,,,,NOT COMPUTED - 0.75710 is hard-coded in the script,laptop,its 'Harsh' part is the old grandmaster x Harsh-baseline file not Harsh's 0.75640 ensemble
+2026-10-17,deepak+harsh,runs/blend-team-12,Caruana rank blend of 12 runs (9 deepak + harsh lgb/cat/dart OOF),12 runs,-,0.75681,0.36775,,verified (refactor run),remote,sub_20261017-1302_blend-team-12_cv0.75681.csv; weights: post-eda LGB .32 / LGB 10x5 .25 / harsh DART .16 / harsh CAT .14 / LGB macro .07 / CAT full .06
