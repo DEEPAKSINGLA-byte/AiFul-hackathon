@@ -1,6 +1,6 @@
 # AIFUL Credit Default Prediction: Master Exploratory Data Analysis (EDA) & Data Forensics Guide
 
-**Document File:** `EDA_README.md`  
+**Document File:** `reports/EDA_and_Data_Forensics.md`  
 **Purpose:** Comprehensive, publication-grade reference manual covering all Exploratory Data Analysis (EDA) findings, distribution tables, forensic accounting truths, sentinel encodings, subgroup robustness audits, and feature engineering transformations for the AIFUL Credit Default Prediction competition.
 
 ---

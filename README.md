@@ -103,9 +103,12 @@ aiful-hackathon-code/
 │   └── best_relational_optuna_params.json    # Optimal hyperparameter dictionary
 │
 ├── reports/                                  # Comprehensive research reports & audit logs
-│   ├── EDA_README.md                         # Publication-grade master EDA & forensics manual
-│   ├── SESSION_REPORT.md                     # Engineering log of multi-architecture modeling
-│   └── eda_insight.md                        # Domain & modeling insights catalog
+│   ├── EDA_and_Data_Forensics.md             # Publication-grade master EDA & data forensics guide
+│   ├── SESSION_REPORT.md                     # Comprehensive multi-architecture engineering log
+│   ├── REPORT.md                             # Modeling milestones & feature group benchmarks
+│   ├── Comprehensive_Experimentation_Report.md # 23-experiment ablation & saturation study
+│   ├── Deep_Learning_Benchmark_Report.md     # PyTorch GPU neural suite benchmark
+│   └── insights.md                           # Cross-pipeline insights & public score comparison
 │
 └── submissions/                              # Submissions vault & benchmark CSVs
 ```
