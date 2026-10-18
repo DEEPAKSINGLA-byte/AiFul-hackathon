@@ -54,6 +54,9 @@ Initial and exploratory ablation experiments. The standardized research suite is
 - `run_false_positive_reduction_champion.py` (consolidated into `pipelines/run_championship_models.py`)
 - `run_generative_improvements_and_harmonics.py` (consolidated into `pipelines/run_championship_models.py`)
 
+### 5. Duplicate Root Submission CSVs (`root_newone_csvs/`)
+All 42 `newone*.csv` submission files (`newone10.csv` through `newone65.csv`) are 100% verified, backed up, and permanently archived in [`submissions/`](../submissions/). The duplicate copies that were generated in the root directory have been quarantined here to keep the project root clean and professional.
+
 ---
 
 ## Action Instructions for User
