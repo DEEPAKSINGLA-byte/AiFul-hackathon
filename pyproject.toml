@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiful"
+version = "1.0.0"
+description = "AIFUL Credit Default Prediction Engine & Multi-Architecture Modeling Framework"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "Deepak Singla" },
+    { name = "Harsh" },
+    { name = "Aarav" },
+    { name = "Reman" }
+]
+keywords = ["credit-risk", "machine-learning", "lightgbm", "catboost", "xgboost", "pytorch", "tabular-resnet"]
+dependencies = [
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scipy>=1.10.0",
+    "scikit-learn>=1.3.0",
+    "lightgbm>=4.0.0",
+    "catboost>=1.2.0",
+    "xgboost>=2.0.0",
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0"
+]
+
+[project.optional-dependencies]
+deeplearning = [
+    "torch>=2.0.0"
+]
+tune = [
+    "optuna>=3.0.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aiful*"]

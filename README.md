@@ -107,9 +107,26 @@ aiful-hackathon-code/
 │   ├── SESSION_REPORT.md                     # Engineering log of multi-architecture modeling
 │   └── eda_insight.md                        # Domain & modeling insights catalog
 │
-├── submissions/                              # Submissions vault & benchmark CSVs
-└── deletable_files/                          # Legacy & intermediate scripts quarantined for verification
+└── submissions/                              # Submissions vault & benchmark CSVs
 ```
+
+---
+
+## 📊 Visual Analytics & Model Diagnostics
+
+<p align="center">
+  <img src="analysis/confusion_matrices_analysis.png" alt="Confusion Matrix & Risk Tradeoff Analysis" width="95%"/>
+</p>
+<p align="center">
+  <em>Figure 1: Champion Model Confusion Matrix, Precision-Recall Curve, and Optimal Operational Thresholding.</em>
+</p>
+
+<p align="center">
+  <img src="analysis/momentum_stress_feature_analysis.png" alt="Momentum & Revolving Stress Analysis" width="95%"/>
+</p>
+<p align="center">
+  <em>Figure 2: Empirical Default Rates Across Delinquency Streaks, Statutory Debt Headroom, and Revolving Stress Tiers.</em>
+</p>
 
 ---
 
