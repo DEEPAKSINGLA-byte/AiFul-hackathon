@@ -1,20 +1,20 @@
-# Technical Architecture: Top-2 Private Leaderboard Winning Ensembles
+# Technical Architecture: Team's Top-2 Private Leaderboard Ensembles
 
 **Competition:** AIFUL Credit Default Prediction Challenge  
 **Evaluation Metric:** ROC-AUC  
-**Official Private Leaderboard Standings:**
-- 🥇 **#1 Private Leaderboard Winner:** `sub_20261017-1302_blend-team-12_cv0.75681.csv`  
+**Team's Official Private Leaderboard Results:**
+- 🥇 **Team Best #1 (Private LB):** `sub_20261017-1302_blend-team-12_cv0.75681.csv`  
   **Private ROC-AUC: `0.76450517`** | **Public ROC-AUC: `0.76882272`**
-- 🥈 **#2 Private Leaderboard Runner-Up:** `sub_sota_10fold_optuna_plus_gpu_nn_blend.csv`  
+- 🥈 **Team Best #2 (Private LB):** `sub_sota_10fold_optuna_plus_gpu_nn_blend.csv`  
   **Private ROC-AUC: `0.76441943`** | **Public ROC-AUC: `0.76853907`**
 
 ---
 
-## 1. Executive Summary & Why These Architectures Won Private LB
+## 1. Executive Summary & Why These Architectures Led Our Team on Private LB
 
 In high-stakes competitive credit risk modeling, top Public Leaderboard scores frequently suffer from **leaderboard overfitting** due to excessive continuous gradient tuning on the public test subset (which represents only 25% of the holdout distribution). 
 
-The two winning models achieved the highest score on the hidden 75% Private Test data because they strictly enforced two distinct mathematical principles:
+The two winning models achieved the highest score for our team on the hidden 75% Private Test data because they strictly enforced two distinct mathematical principles:
 1. **Model 1 (`blend-team-12`): Discrete Caruana Forward Ensemble Selection** across 12 cross-pipeline models (combining GBDT, DART tree dropout, and CatBoost oblivious trees) with multi-fold out-of-fold (OOF) cross-validation weights.
 2. **Model 2 (`sota_10fold_optuna_plus_gpu_nn_blend`): Multi-Modal Tree-Neural Hybridization**, blending an ultra-low variance 50-model LightGBM ensemble ($88\%$) with a local GPU PyTorch Tabular ResNet ($12\%$) that regularized axis-aligned step-function decision boundaries into smooth continuous manifolds.
 
@@ -27,7 +27,7 @@ The two winning models achieved the highest score on the hidden 75% Private Test
                  ┌────────────────────────────────┴────────────────────────────────┐
                  ▼                                                                 ▼
 ┌───────────────────────────────────────────────┐               ┌───────────────────────────────────────────────┐
-│     CHAMPION #1: BLEND-TEAM-12 (0.76451)      │               │     CHAMPION #2: GBDT + GPU RESNET (0.76442)  │
+│     TEAM BEST #1: BLEND-TEAM-12 (0.76451)     │               │     TEAM BEST #2: GBDT + GPU RESNET (0.76442) │
 ├───────────────────────────────────────────────┤               ├───────────────────────────────────────────────┤
 │  12 Cross-Pipeline Models (Deepak + Harsh):   │               │  Multi-Modal Tree + Deep Learning Hybrid:     │
 │  • 32% Post-EDA LightGBM (188 Forensic Feats) │               │  • 88% 10-Fold x 5-Seed Optuna LightGBM       │
@@ -42,16 +42,16 @@ The two winning models achieved the highest score on the hidden 75% Private Test
 └───────────────────────┬───────────────────────┘               └───────────────────────┬───────────────────────┘
                         │                                                               │
                         ▼                                                               ▼
-        Private Score: 0.76450517 (#1 Winner)                           Private Score: 0.76441943 (#2 Winner)
+        Private Score: 0.76450517 (Team #1)                             Private Score: 0.76441943 (Team #2)
 ```
 
 ---
 
-## 2. Deep-Dive: Champion #1 — `sub_20261017-1302_blend-team-12_cv0.75681.csv`
+## 2. Deep-Dive: Team Best #1 — `sub_20261017-1302_blend-team-12_cv0.75681.csv`
 
 ### 2.1 Overview & Key Metrics
 * **File:** [`submissions/sub_20261017-1302_blend-team-12_cv0.75681.csv`](file:///home/deepak/aiful-hackathon-code/submissions/sub_20261017-1302_blend-team-12_cv0.75681.csv)
-* **Private ROC-AUC:** **`0.76450517`** *(#1 in Competition)*
+* **Private ROC-AUC:** **`0.76450517`** *(Team Best #1)*
 * **Public ROC-AUC:** **`0.76882272`**
 * **Out-of-Fold (OOF) CV AUC:** `0.75681`
 * **OOF PR-AUC:** `0.36775`
@@ -168,11 +168,11 @@ Because the logit transformation is strictly monotone increasing ($w_1 > 0$), th
 
 ---
 
-## 4. Comparative Synthesis: Top-2 Winning Architectures
+## 4. Comparative Synthesis: Team's Top-2 Private Architectures
 
-| Characteristic | Champion #1: `blend-team-12` | Champion #2: `sota_10fold_optuna_plus_gpu_nn_blend` |
+| Characteristic | Team Best #1: `blend-team-12` | Team Best #2: `sota_10fold_optuna_plus_gpu_nn_blend` |
 | :--- | :--- | :--- |
-| **Private LB Score** | **`0.76450517` (#1 Winner)** | **`0.76441943` (#2 Runner-Up)** |
+| **Private LB Score** | **`0.76450517` (Team #1)** | **`0.76441943` (Team #2)** |
 | **Public LB Score** | **`0.76882272`** | **`0.76853907`** |
 | **Dominant Model Family** | GBDT + DART + CatBoost (Tree Diversity) | GBDT + Neural ResNet (Paradigmatic Diversity) |
 | **Total Models Ensembled** | 12 cross-pipeline OOF runs | 50 LightGBM models + 5 ResNet models |

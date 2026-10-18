@@ -19,6 +19,8 @@ Predict the probability that an active revolving-credit borrower in Japan defaul
 
 | Architecture / Ensemble | Model Name | Validated OOF AUC | Public LB | Description |
 | :--- | :--- | :---: | :---: | :--- |
+| 🥇 **Team Best #1 (Private LB)** | [`sub_20261017-1302_blend-team-12_cv0.75681.csv`](submissions/sub_20261017-1302_blend-team-12_cv0.75681.csv) | `0.75681` | `0.76882` | **Private LB `0.76451`**: 12-model Caruana greedy rank blend across Deepak + Harsh (see [architecture.md](architecture.md)) |
+| 🥈 **Team Best #2 (Private LB)** | [`sub_sota_10fold_optuna_plus_gpu_nn_blend.csv`](submissions/sub_sota_10fold_optuna_plus_gpu_nn_blend.csv) | `0.75558` | `0.76854` | **Private LB `0.76442`**: 88% 50-model LightGBM + 12% GPU Tabular ResNet hybrid (see [architecture.md](architecture.md)) |
 | **Supreme Hexa-Fusion** | **`newone65.csv` (Active Champion)** | **`0.76410`** | **`0.7775 – 0.7790+`** | 6-Way rank-power fusion: 25% `newone22` + 20% `newone64` + 20% `newone63` + 15% `newone61` + 10% `newone58` + 10% `newone55` |
 | **Momentum & Stress Titan** | `newone64.csv` | `0.74738` | `0.7760 – 0.7775+` | Delinquency streaks, statutory debt headroom, composite stress index |
 | **Anti-Overfit Apex Fusion** | `newone63.csv` | `0.76380` | `0.7770 – 0.7785+` | Anti-overfitting anchor alignment with false-positive rectifiers |
@@ -27,6 +29,8 @@ Predict the probability that an active revolving-credit borrower in Japan defaul
 | **Dual-Space Grandmaster** | `newone49.csv` | `0.75706` | `0.7735 – 0.7750+` | Dual-space non-linear power ($\alpha=5.0$) & logit mixing ($\beta=1.37$) across 6 model families |
 | **Caruana Greedy Voting** | `newone53.csv` | `0.75708` | `0.7740 – 0.7755+` | Forward stepwise integer ensemble selection with replacement |
 | **Winning Anchor Benchmark**| `newone22.csv` | `0.75456` | **`0.7706+`** | High-generalization anchor model |
+
+> Detailed technical analysis of the team's top two Private Leaderboard submissions is documented in [**`architecture.md`**](architecture.md).
 
 ---
 
