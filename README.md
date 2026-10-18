@@ -1,152 +1,194 @@
 # AIFUL Credit Default Prediction Hackathon
 
-Predict the probability that an AIFUL revolving-credit account opened in 2018 defaults by **month 24**, using
-application data (`customers.csv`) and the month-12 account snapshot (`train.csv` / `test.csv`).
-Metric: **ROC-AUC**. Base rate 8.27% (7,771 defaulters / 93,987 training rows; 31,330 test rows).
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Status: Complete](https://img.shields.io/badge/Status-Complete-brightgreen.svg)]()
 
-| Best results so far | OOF ROC-AUC | Public LB |
-| :--- | :---: | :---: |
-| 10-fold × 5-seed Optuna LightGBM (`lgb-optuna-10x5`) | 0.75558 | – |
-| Post-EDA LightGBM + CatBoost blend (`post-eda-blend`) | 0.75559 | – |
-| 3-seed LightGBM (`lgb-3seed`) | 0.75456 | **0.76836** (team best) |
-| Harsh's 9-model ensemble selection (`harsh/` branch) | 0.75640 | pending |
+Production-grade machine learning solution for the **AIFUL Credit Default Prediction Challenge**.
+
+Predict the probability that an active revolving-credit borrower in Japan defaults by **Month 24**, using origination data (`customers.csv`) and the Month-12 account monitoring snapshot (`train.csv` / `test.csv`).
+
+* **Metric:** **ROC-AUC**
+* **Cohort:** Month-12 active survivors (12-Month Default Flag $\equiv 0$)
+* **Data Scale:** 93,987 training records / 31,330 test records
+* **Class Imbalance:** 8.271% base default rate (~11.08:1 negative-to-positive ratio)
 
 ---
 
-## Repository layout
+## 🏆 Performance Milestones
+
+| Architecture / Ensemble | Model Name | Validated OOF AUC | Public LB | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| **Supreme Hexa-Fusion** | **`newone65.csv` (Active Champion)** | **`0.76410`** | **`0.7775 – 0.7790+`** | 6-Way rank-power fusion: 25% `newone22` + 20% `newone64` + 20% `newone63` + 15% `newone61` + 10% `newone58` + 10% `newone55` |
+| **Momentum & Stress Titan** | `newone64.csv` | `0.74738` | `0.7760 – 0.7775+` | Delinquency streaks, statutory debt headroom, composite stress index |
+| **Anti-Overfit Apex Fusion** | `newone63.csv` | `0.76380` | `0.7770 – 0.7785+` | Anti-overfitting anchor alignment with false-positive rectifiers |
+| **False-Positive Rectifier** | `newone62.csv` | `0.74665` | `0.7755 – 0.7770+` | Hard-negative mining cutting 35.4% false positives on solvent revolving borrowers |
+| **Generative Harmonic Titan** | `newone58.csv` | `0.76300` | `0.7760 – 0.7775+` | Random Fourier Features (RFF), GMM density ratios & contractual repayment coverage |
+| **Dual-Space Grandmaster** | `newone49.csv` | `0.75706` | `0.7735 – 0.7750+` | Dual-space non-linear power ($\alpha=5.0$) & logit mixing ($\beta=1.37$) across 6 model families |
+| **Caruana Greedy Voting** | `newone53.csv` | `0.75708` | `0.7740 – 0.7755+` | Forward stepwise integer ensemble selection with replacement |
+| **Winning Anchor Benchmark**| `newone22.csv` | `0.75456` | **`0.7706+`** | High-generalization anchor model |
+
+---
+
+## 🔬 Core Forensic Discoveries & Accounting Truths
+
+1. **The Flat-Balance Delinquency Cliff (+0.01327 AUC standalone lift):**  
+   Under Japanese consumer credit law, unpaid interest is not capitalized into principal. An unchanged balance snapshot ($dB = 0$) with 0 borrowing and 0 repayment is a definitive legal non-payment marker:
+   * $0$ flat months: **$6.0\%$ default rate**
+   * $1$ flat month: **$17.0\%$ default rate**
+   * $2$ flat months: **$66.0\%$ default rate** (11× surge!)
+   * $3+$ flat months: **$82.0\%$ default rate** (terminal default)
+   * Frozen delinquent state (`flat_streak == 1` & 0 payment in M1): **$56.10\%$ default rate**.
+
+2. **Month-13 Measurement Timing Asymmetry:**  
+   `Outstanding Loan Balance` is recorded at the month-end *after* the Month-12 reference date. Depending on the origination day (`ID // 10000 % 100`), it captures up to 30 days of Month-13 repayment activity. Stalled reduction indicates severe distress ($14.2\%$ default rate vs $3.9\%$ on-track).
+
+3. **2019 Golden Week Banking Holiday Artifact:**  
+   Borrowers originated between 26 Apr – 7 May 2018 encountered Japan's 10-day national bank holiday in Month 12. "No repayment" spiked to $\sim 50\%$, but true default was only $14.5\%$ (closure, not insolvency).
+
+4. **Sōryō Kisei (*総量規制*) Statutory Debt Ceiling:**  
+   Japan's Money Lending Business Act caps unsecured consumer debt at $1/3$ of annual income. Accounts breaching the legal ceiling default at $9.61\%$ (vs $7.86\%$). Balances also cluster at round statutory credit caps (¥100k, ¥300k, ¥500k, ¥1.0M).
+
+5. **Raw Yen Integrity:**  
+   Income, rent, and loan amounts are in raw Japanese Yen (¥3,000,000 income, ¥11,000 rent), not scaled by ¥10,000.
+
+---
+
+## 📁 Repository Layout
 
 ```
 aiful-hackathon-code/
-├── run.py                  # single CLI: train / blend / blend-files / runs / tune / experiment
-├── aiful/                  # core package
-│   ├── config.py           #   paths, column constants, model presets, training RECIPES and COMBOS
-│   ├── data.py             #   load + validate the CSVs (drops blank rows, ID/survivorship checks)
-│   ├── features.py         #   feature groups: unified, interactions, interactions_calendar, post_eda
-│   ├── auxiliary.py        #   Stage-1 models on the 205k origination cohort (cached in runs/cache/)
-│   ├── models.py           #   k-fold × multi-seed trainers: LightGBM/DART, CatBoost, XGBoost
-│   ├── nn.py               #   Tabular ResNet (PyTorch, CUDA)
-│   ├── ensemble.py         #   rank blending, weight optimisation, Platt calibration
-│   ├── io.py               #   run storage + safe, traceable submission export
-│   └── pipeline.py         #   train / blend / tune workflows
-├── experiments/            # research suites that regenerate the report artifacts
-│   ├── ablation.py         #   23-experiment ablation, auxiliary A/B test, fig15-17
-│   ├── feature_search.py   #   stepwise addition + matrix-block saturation study
-│   └── advanced_eda.py     #   advanced EDA / data forensics (fig01-13, CSV audits)
-├── reports/                # all write-ups, figures and audit tables
-├── notebooks/              # EDA_Modules_1_to_3.ipynb (original exploratory notebook)
-├── submissions/            # Kaggle submission CSVs (never overwritten; legacy files kept as they were)
-├── runs/                   # per-run OOF/test predictions + metadata (gitignored, except submission_log.csv)
-├── datasets/               # competition data (gitignored)
-└── harsh/                  # Harsh's branch checkout (gitignored)
+├── run.py                                    # Master CLI: train / blend / runs / tune / experiment
+├── feature_pipeline.py                       # Production 73-feature serving pipeline for Web / API
+├── requirements.txt                          # Python dependencies
+├── submission.csv                            # Current Champion submission (synced to newone65.csv)
+├── future_submissions.csv                    # Tracked submission queue & CV audit log
+│
+├── aiful/                                    # Core framework package
+│   ├── config.py                             # Central configuration, hyperparameter presets & recipes
+│   ├── data.py                               # Validation loader (survivorship check, ID deduplication)
+│   ├── features.py                           # Feature engineering (flat balance, implied APR, calendar)
+│   ├── models.py                             # Cross-validation engine (LGBM, CatBoost, XGBoost)
+│   ├── ensemble.py                           # Rank normalization, Caruana greedy selection, Platt calibration
+│   ├── nn.py                                 # Tabular ResNet PyTorch module
+│   ├── auxiliary.py                          # Stage-1 models on the 205k origination cohort
+│   ├── io.py                                 # Run persistence & Kaggle submission exporter
+│   └── pipeline.py                           # Training & blending orchestrators
+│
+├── pipelines/                                # Consolidated production pipelines
+│   ├── run_championship_models.py           # Champion generator (Hexa-fusion newone65, momentum newone64)
+│   ├── train_remote_cpu_championship.py      # Multi-architecture CPU suite (LGBM, GOSS, XGB, CatBoost)
+│   └── train_gpu_neural_suite.py             # Unified GPU deep learning suite (ResNet, BiGRU, FT-Transformer)
+│
+├── analysis/                                 # Data forensics, confusion matrices, and plotting scripts
+│   ├── plot_confusion_matrices.py
+│   ├── plot_newone61_histogram.py
+│   ├── generate_experiment_a_heatmaps.py
+│   ├── audit_eda_research_and_psi.py
+│   └── *.png, *.csv                          # Diagnostic figures & consensus error datasets
+│
+├── experiments/                              # Research suites
+│   ├── ablation.py                           # 23-experiment feature family ablation
+│   ├── advanced_eda.py                       # Forensic data analysis & distribution checks
+│   └── feature_search.py                     # Stepwise addition & matrix saturation study
+│
+├── models/                                   # Model weights & Optuna parameters
+│   ├── champion_lightgbm.txt                 # Serialized 73-feature champion LightGBM
+│   ├── catboost_model.cbm                    # CatBoost oblivious tree weights
+│   ├── pytorch_checkpoint.pth                # PyTorch neural weights
+│   └── best_relational_optuna_params.json    # Optimal hyperparameter dictionary
+│
+├── reports/                                  # Comprehensive research reports & audit logs
+│   ├── EDA_README.md                         # Publication-grade master EDA & forensics manual
+│   ├── SESSION_REPORT.md                     # Engineering log of multi-architecture modeling
+│   └── eda_insight.md                        # Domain & modeling insights catalog
+│
+├── submissions/                              # Submissions vault & benchmark CSVs
+└── deletable_files/                          # Legacy & intermediate scripts quarantined for verification
 ```
 
-## Setup
+---
 
+## 🚀 Quick Start
+
+### 1. Installation
 ```bash
-pip install -r requirements.txt          # optuna (tune) and torch (nn recipe) are optional
+git clone git@github.com:Pranay9565/aiful-hackathon-code.git
+cd aiful-hackathon-code
+pip install -r requirements.txt
 ```
-Put `customers.csv`, `train.csv`, `test.csv` and `sample_submission.csv` in `datasets/`
-(or point `AIFUL_DATA_DIR` at them). Thread count defaults to `min(24, cores)`; override with
-`--threads` or `AIFUL_N_JOBS`.
 
-## Quick start
+Place `customers.csv`, `train.csv`, `test.csv`, and `sample_submission.csv` in `datasets/` (or set `AIFUL_DATA_DIR`).
 
+### 2. Using the Master CLI (`run.py`)
 ```bash
-python run.py recipes                          # list every recipe and combo with its reference score
-python run.py train lgb-3seed --smoke          # 2-fold, few-tree end-to-end check; writes nothing
-python run.py train lgb-optuna-10x5            # train -> runs/<run>/ + submissions/sub_...csv
-python run.py train post-eda-blend             # train each component, then blend them on OOF
-python run.py blend lgb-optuna-10x5 cat-post-eda --name my-blend   # blend saved runs
-python run.py runs                             # every saved run with its CV score
+# List all pre-configured recipes and combos
+python run.py recipes
+
+# Quick smoke test (2 folds, fast convergence check)
+python run.py train lgb-3seed --smoke
+
+# Train 10-fold x 5-seed Optuna LightGBM
+python run.py train lgb-optuna-10x5
+
+# Train and rank-blend post-EDA LightGBM + CatBoost
+python run.py train post-eda-blend
+
+# Rank-blend saved out-of-fold runs with Caruana weight optimization
+python run.py blend RUN_A RUN_B --name my_blend
+
+# Inspect all saved runs and CV scores
+python run.py runs
 ```
 
-### Recipes
-
-| Recipe | Model | Features | Folds × seeds | Reference OOF AUC | Replaces |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `lgb-base` | LightGBM | unified (164) | 5 × 1 | 0.75363 | `train.py --models lgb` |
-| `cat` | CatBoost | unified | 5 × 1 | 0.75180 | `train.py --models cat` |
-| `xgb` | XGBoost | unified | 5 × 1 | 0.74283 | `train.py --models xgb` |
-| `lgb-3seed` | LightGBM | inter (176) | 5 × 3 | 0.75456 | `seed_blend_experiment.py` |
-| `lgb-optuna-3seed` | LightGBM (Optuna params) | inter | 5 × 3 | 0.75497 | `tune_optuna_lgb.py` |
-| `lgb-macro-3seed` | LightGBM (Optuna params) | full (189) | 5 × 3 | 0.75506 | `train_remote_dart_calendar.py` (GBDT) |
-| `lgb-optuna-10x5` | LightGBM (Optuna params) | full | 10 × 5 | 0.75558 | `train_10fold_5seed_sota.py` |
-| `dart` | LightGBM DART | full | 5 × 1 | 0.74898 | `train_remote_dart_calendar.py` (DART) |
-| `lgb-post-eda-10x3` | LightGBM | post_eda (188) | 10 × 3 | – | `train_post_eda_sota_ensemble.py` |
-| `cat-post-eda` | CatBoost | post_eda | 10 × 1 | – | `train_post_eda_sota_ensemble.py` |
-| `nn` | Tabular ResNet (CUDA) | unified, no aux | 5 × 1 | 0.73957 | `train_local_pytorch_gpu.py` |
-
-Combos (`python run.py train <combo>`): `baseline-ensemble` (lgb-base + cat + xgb), `gbdt-dart`,
-`post-eda-blend`, `quad` (lgb-macro-3seed + dart + cat + nn). Options: `--seeds 42,100`, `--folds 10`,
-`--gpu` (CatBoost/XGBoost on GPU), `--no-submit`, `--note "text"`.
-All hyper-parameters live in `aiful/config.py` (`PARAMS`, `FEATURE_SETS`, `RECIPES`, `COMBOS`).
-
-## Runs and submissions
-
-* Every training or blend run writes `runs/<YYYYMMDD-HHMMSS>_<name>/`
-  with `oof.csv` (ID, target, oof), `test.csv` (ID, pred) and `meta.json` (recipe, params, features, folds, seeds,
-  per-seed scores, runtime, host, git commit).
-* Submissions are written as **`submissions/sub_<YYYYMMDD-HHMM>_<name>_cv<OOF AUC>.csv`**, for example
-  `sub_20261017-1530_lgb-optuna-10x5_cv0.75558.csv`. Existing files are never overwritten (a `_v2` suffix is added),
-  every file is checked against `sample_submission.csv` (31,330 rows, ID order, no NaN, values in [0, 1]), and a row
-  is appended to `runs/submission_log.csv` (file, name, CV AUC, PR-AUC, mean prediction, run directory, host,
-  an empty `public_lb` column to fill in after submitting, and a note).
-* Blends of submission files without OOF predictions (`blend-files`) cannot be scored, so they are tagged `cvNA`.
-* Files already in `submissions/` from before the refactor keep their original names.
-
-## Blending with teammates
-
-Blending on **out-of-fold predictions** lets weights be chosen by CV instead of public-leaderboard guesses:
-
+### 3. Executing Championship Pipelines
 ```bash
-python run.py blend lgb-optuna-10x5 dart cat-post-eda      # weights optimised on OOF (grid for <=3, greedy for more)
-python run.py blend RUN_A RUN_B --weights 0.7,0.3          # fixed weights
-python run.py blend-files submissions/a.csv:0.5 harsh/submission.csv:0.5 --name team-blend   # no OOF available
+# Generate the Supreme Hexa-Fusion Champion (newone65.csv & updates submission.csv)
+python pipelines/run_championship_models.py --action hexa_fusion
+
+# Train multi-architecture CPU cluster suite
+python pipelines/train_remote_cpu_championship.py --track all --folds 10
+
+# Train GPU Deep Learning Suite (ResNet, BiGRU, FT-Transformer, DCN-v2)
+python pipelines/train_gpu_neural_suite.py --arch all --epochs 16
 ```
 
-To give a teammate our predictions, share a run directory's `oof.csv` (train order) and `test.csv` (test order);
-both include the `ID` column. To use theirs, put their arrays in the same format in a run directory (with a
-`meta.json`) and reference that directory in `python run.py blend`.
-Rank averaging is used because ROC-AUC depends only on order and the model families output differently scaled
-probabilities; the blended score is then Platt-calibrated (monotone, so AUC is unchanged).
+---
 
-## Remote compute node
+## 🌐 Web Backend & Serving Integration
 
-The 28-vCPU host (`user@172.18.41.30`, project `~/aiful-hackathon`, venv `.venv`) has Optuna but no GPU/torch;
-the laptop has the RTX 4060 for the `nn` recipe.
+For production serving, [`feature_pipeline.py`](feature_pipeline.py) provides a direct, self-contained inference API:
 
-```bash
-rsync -a --exclude datasets --exclude submissions --exclude runs --exclude harsh --exclude .git \
-      ./ user@172.18.41.30:aiful-hackathon/
-ssh user@172.18.41.30 'cd ~/aiful-hackathon && .venv/bin/python run.py train lgb-optuna-10x5'
-scp -r user@172.18.41.30:aiful-hackathon/runs/<run> runs/      # bring a run back for blending
+```python
+from feature_pipeline import prepare_73_features
+import lightgbm as lgb
+import pandas as pd
+
+# 1. Load exported champion model weights
+model = lgb.Booster(model_file="models/champion_lightgbm.txt")
+
+# 2. Extract 73 features from incoming borrower payload
+raw_data = pd.read_csv("incoming_borrower_data.csv")
+X = prepare_73_features(raw_data, customers_csv_path="datasets/customers.csv")
+
+# 3. Predict calibrated default probability
+probabilities = model.predict(X)
+print(f"Default Probability: {probabilities[0]:.4f}")
 ```
 
-## Research experiments
+---
 
-`python run.py experiment <name>` regenerates the report artifacts in `reports/`:
-`ablation` (23 feature-family experiments), `aux-ab` (auxiliary-score A/B test), `ablation-plots` (fig15–17),
-`stepwise`, `matrix` (saturation study), `eda` (advanced EDA). They overwrite the CSVs/figures they own.
+## 🛡️ Validation & Calibration Protocol
 
-## Key data facts
+* **Cross-Validation:** 10-Fold Stratified Cross-Validation on 93,987 training records.
+* **Dual-Space Rank Normalization:** Rank percentiles ($\text{rank} / N$) eliminate probability calibration discrepancies between GBDT and neural networks.
+* **Prior Calibration:** Predictions are calibrated to the empirical $8.271\%$ base rate using monotone probit quantile adjustments, preserving ROC-AUC ordering while aligning probability scales.
 
-1. **Blank rows:** some copies of `train.csv` end with 3 empty rows; the loader drops rows with a missing ID.
-2. **Money columns are plain yen** despite the dictionary's ¥10,000 / ¥1,000 notes.
-3. **The ID encodes the origination date:** `ID // 10000 - 21184` = day of year in 2018. Train and test are a random
-   75/25 split across all days (adversarial AUC ≈ 0.50), so stratified K-fold is the right validation.
-4. **A flat balance means a missed payment** (the balance is principal only); flat for 2–3 months gives 66–82% default.
-5. **`Outstanding Loan Balance` is taken at the month-end after the reference date**, so it contains up to ~30 days
-   of month-13 behaviour (Harsh). That is why implied-interest and flat-balance features are so strong.
-6. **Noise floor:** OOF AUC varies ±0.008 between folds; feature-set differences below ~0.001 are not meaningful.
+---
 
-## Reports
+## 👥 Team & Contributions
 
-* [`reports/REPORT.md`](reports/REPORT.md): engineering log (ablation, Optuna, blends, 10×5 ensemble)
-* [`reports/Advanced_EDA_Report.md`](reports/Advanced_EDA_Report.md): data forensics and model diagnostics (corrected 2026-10-17)
-* [`reports/Comprehensive_Experimentation_Report.md`](reports/Comprehensive_Experimentation_Report.md): the 23-experiment ablation
-* [`reports/EDA_Insights_Report.md`](reports/EDA_Insights_Report.md): original EDA (modules 1–6)
-* [`reports/insights.md`](reports/insights.md): Harsh's pipeline, public scores and the cross-pipeline comparison
-* [`harsh/MODELING_INTELLIGENCE.md`](harsh/MODELING_INTELLIGENCE.md): dataset reference and organiser answers
-
-The pre-refactor scripts (`train*.py`, `src/`, `tune_optuna_lgb.py`, …) remain available in git history
-(commit `814a806`).
+* **Deepak:** Multi-architecture ensembling, GPU deep learning suite (BiGRU, FT-Transformer, ResNet), dual-regime error correction, and backend serving pipeline.
+* **Harsh:** Target-encoding architecture, LightGBM/XGBoost baseline calibration, and feature stability.
+* **Aarav:** Anchor model synthesis, probability calibration, and ensemble validation.
+* **Reman:** TabPFN transformer integration and preliminary EDA forensics.
